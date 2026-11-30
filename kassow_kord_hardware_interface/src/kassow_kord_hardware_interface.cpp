@@ -34,68 +34,6 @@
 namespace kassow_kord_hardware_interface
 {
 
-std::string KassowKordHardwareInterface::motion_flags_to_string(unsigned int flags) const
-{
-  std::string s = "";
-  if (flags & MOTION_FLAG_STANDBY)
-  {
-    s += "STANDBY ";
-  }
-  if (flags & MOTION_FLAG_TRACKING)
-  {
-    s += "TRACKING ";
-  }
-  if (flags & MOTION_FLAG_TERMINATED)
-  {
-    s += "TERMINATED ";
-  }
-  if (flags & MOTION_FLAG_HALT)
-  {
-    s += "HALT ";
-  }
-  if (flags & MOTION_FLAG_SYNC)
-  {
-    s += "SYNC ";
-  }
-  if (flags & MOTION_FLAG_SUSPENDED)
-  {
-    s += "SUSPENDED ";
-  }
-  if (flags & MOTION_FLAG_OFFLINE)
-  {
-    s += "OFFLINE ";
-  }
-  if (flags & MOTION_FLAG_INIT)
-  {
-    s += "INIT ";
-  }
-  if (flags & MOTION_FLAG_REINIT)
-  {
-    s += "REINIT ";
-  }
-  if (flags & MOTION_FLAG_BACKDRIVE)
-  {
-    s += "BACKDRIVE ";
-  }
-  if (flags & MOTION_FLAG_PAUSED)
-  {
-    s += "PAUSED ";
-  }
-  if (flags & MOTION_FLAG_MAINTENANCE)
-  {
-    s += "MAINTENANCE ";
-  }
-  if (flags & MOTION_FLAG_VELOCITYCTL)
-  {
-    s += "VELOCITYCTL ";
-  }
-  if (flags & MOTION_FLAG_ARTOACTIVE)
-  {
-    s += "ARTOACTIVE ";
-  }
-  return s.empty() ? "NONE" : s;
-}
-
 // bool KassowKordHardwareInterface::is_robot_stationary() const
 // {
 //   const double VELOCITY_THRESHOLD = 1e-4; // Adjust epsilon based on sensor noise
@@ -540,84 +478,6 @@ hardware_interface::CallbackReturn KassowKordHardwareInterface::on_activate(
   return hardware_interface::CallbackReturn::SUCCESS;
 }
 
-namespace
-{
-struct FlagName
-{
-  unsigned int bit;
-  const char * name;
-};
-
-constexpr FlagName SAFETY_NAMES[] = {
-  {KassowKordHardwareInterface::SAFETY_FLAG_UPDATE, "UPDATE"},
-  {KassowKordHardwareInterface::SAFETY_FLAG_ESTOP, "ESTOP"},
-  {KassowKordHardwareInterface::SAFETY_FLAG_PSTOP, "PSTOP"},
-  {KassowKordHardwareInterface::SAFETY_FLAG_SSTOP, "SSTOP"},
-  {KassowKordHardwareInterface::SAFETY_FLAG_USER_CONF_REQ, "USER_CONF_REQ"}};
-
-constexpr FlagName BUTTON_NAMES[] = {
-  {KassowKordHardwareInterface::BUTTONS_FLAG_ESTOP, "ESTOP"},
-  {KassowKordHardwareInterface::BUTTONS_FLAG_PSTOP, "PSTOP"},
-  {KassowKordHardwareInterface::BUTTONS_FLAG_TOGGLE, "TOGGLE"},
-  {KassowKordHardwareInterface::BUTTONS_FLAG_BACKDRIVE, "BACKDRIVE"},
-  {KassowKordHardwareInterface::BUTTONS_FLAG_TEACH, "TEACH"}};
-
-constexpr FlagName HW_NAMES[] = {
-  {KassowKordHardwareInterface::HW_STAT_LOW_VOLTAGE_AFTER_RELAY_DETECTED,
-   "STAT_LOW_VOLTAGE_AFTER_RELAY_DETECTED"},
-  {KassowKordHardwareInterface::HW_STAT_INIT_BLOCKED, "STAT_INIT_BLOCKED"},
-  {KassowKordHardwareInterface::HW_STAT_INIT_RUID_MISMATCH, "STAT_INIT_RUID_MISMATCH"},
-  {KassowKordHardwareInterface::HW_STAT_HARD_FAULT, "STAT_HARD_FAULT"},
-  {KassowKordHardwareInterface::HW_STATUS_DISCOVERY_FAILED, "STATUS_DISCOVERY_FAILED"},
-  {KassowKordHardwareInterface::HW_STATUS_ERROR_BITS_SET, "STATUS_ERROR_BITS_SET"},
-  {KassowKordHardwareInterface::HW_STATUS_DEVICE_DISABLED, "STATUS_DEVICE_DISABLED"},
-  {KassowKordHardwareInterface::HW_STATUS_LOW_VOLTAGE, "STATUS_LOW_VOLTAGE"},
-  {KassowKordHardwareInterface::HW_STATUS_IOB_INIT_TIMEOUT, "STATUS_IOB_INIT_TIMEOUT"},
-  {KassowKordHardwareInterface::HW_STATUS_SYNC_INIT_TIMEOUT, "STATUS_SYNC_INIT_TIMEOUT"},
-  {KassowKordHardwareInterface::HW_STATUS_IOB_ESTOP_STALL, "STATUS_IOB_ESTOP_STALL"},
-  {KassowKordHardwareInterface::HW_STATUS_IOB_PSTOP_STALL, "STATUS_IOB_PSTOP_STALL"}};
-
-template <size_t N>
-std::string flag_names(unsigned int flags, const FlagName (&table)[N])
-{
-  std::string names;
-  for (const auto & [bit, name] : table)
-  {
-    if (flags & bit)
-    {
-      names += std::string(name) + " ";
-      flags &= ~bit;
-    }
-  }
-  // Bits that kord-api does not document.
-  if (flags != 0)
-  {
-    char unknown[24];
-    std::snprintf(unknown, sizeof(unknown), "UNKNOWN 0x%X ", flags);
-    names += unknown;
-  }
-  return names;
-}
-
-constexpr const char * CATEGORY_NAMES[] = {
-  "NONE", "SAFETY_EVENT", "SOFT_STOP_EVENT", "HW_STAT", "CBUN_EVENT"};
-
-constexpr FlagName CONTEXT_NAMES[] = {
-  {KassowKordHardwareInterface::CNTXT_ESTOP, "ESTOP"},
-  {KassowKordHardwareInterface::CNTXT_PSTOP, "PSTOP"},
-  {KassowKordHardwareInterface::CNTXT_SSTOP, "SSTOP"},
-  {KassowKordHardwareInterface::CNTXT_SYSERR, "SYSERR"}};
-
-// The category is a number in bits 0-3. The context is a set of flags in bits 4-7.
-std::string alarm_names(uint32_t alarm)
-{
-  const uint32_t category = alarm & 0x0F;
-  const std::string name =
-    category < std::size(CATEGORY_NAMES) ? CATEGORY_NAMES[category] : "UNKNOWN_CATEGORY";
-  return name + " " + flag_names((alarm >> 4) & 0x0F, CONTEXT_NAMES);
-}
-}  // namespace
-
 // Logs all status flags. With only_on_change, it logs only if a flag changed since the last log.
 void KassowKordHardwareInterface::log_flags(const char * event, bool only_on_change)
 {
@@ -633,9 +493,8 @@ void KassowKordHardwareInterface::log_flags(const char * event, bool only_on_cha
     get_logger(), logging_verbose_,
     "%s. motion=0x%X [%s] safety=0x%X [%s] button=0x%X [%s] hw=0x%X [%s] alarm=0x%X [%s]", event,
     flags[0], motion_flags_to_string(flags[0]).c_str(), flags[1],
-    flag_names(flags[1], SAFETY_NAMES).c_str(), flags[2],
-    flag_names(flags[2], BUTTON_NAMES).c_str(), flags[3], flag_names(flags[3], HW_NAMES).c_str(),
-    flags[4], alarm_names(flags[4]).c_str());
+    safety_flags_to_string(flags[1]).c_str(), flags[2], button_flags_to_string(flags[2]).c_str(),
+    flags[3], hw_flags_to_string(flags[3]).c_str(), flags[4], alarm_to_string(flags[4]).c_str());
 }
 
 // Returns the tripped flags as text, or nothing if no flag is tripped.
@@ -671,9 +530,9 @@ std::optional<std::string> KassowKordHardwareInterface::find_tripped_flags(FlagS
 
   const unsigned int safety_tripped = safety_flags & STOP_SAFETY_FLAGS;
   const unsigned int button_tripped = button_flags & STOP_BUTTON_FLAGS;
-  add("Safety", safety_tripped, flag_names(safety_tripped, SAFETY_NAMES));
-  add("Button", button_tripped, flag_names(button_tripped, BUTTON_NAMES));
-  add("HW", hw_flags, flag_names(hw_flags, HW_NAMES));
+  add("Safety", safety_tripped, safety_flags_to_string(safety_tripped));
+  add("Button", button_tripped, button_flags_to_string(button_tripped));
+  add("HW", hw_flags, hw_flags_to_string(hw_flags));
 
   if (scope == FlagScope::ALL)
   {
@@ -682,7 +541,7 @@ std::optional<std::string> KassowKordHardwareInterface::find_tripped_flags(FlagS
 
     if (((alarm_state >> 4) & 0x0F) == CNTXT_ESTOP || (alarm_state & 0x0F) == CAT_SAFETY_EVENT)
     {
-      add("Alarm", alarm_state, alarm_names(alarm_state));
+      add("Alarm", alarm_state, alarm_to_string(alarm_state));
     }
   }
 
