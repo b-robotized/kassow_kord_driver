@@ -136,3 +136,17 @@ TEST(RobotFlags, other_alarm_categories_stop_without_request)
   EXPECT_FALSE(flags.commands_allowed());
   EXPECT_FALSE(flags.clear_request());
 }
+
+TEST(RobotFlags, to_string)
+{
+  RobotFlags flags;
+  flags.motion = MOTION_FLAG_HALT;
+  flags.safety = SAFETY_FLAG_UPDATE | SAFETY_FLAG_ESTOP;
+  flags.alarm = 0x3E911;
+  EXPECT_THAT(
+    flags.to_string(),
+    ::testing::AllOf(
+      ::testing::HasSubstr("motion=0x8 [HALT ]"),
+      ::testing::HasSubstr("safety=0x3 [UPDATE ESTOP ]"),
+      ::testing::HasSubstr("alarm=0x3E911 [SAFETY_EVENT ESTOP EXTERNAL_ESTOP_ACTIVATED(1001)")));
+}

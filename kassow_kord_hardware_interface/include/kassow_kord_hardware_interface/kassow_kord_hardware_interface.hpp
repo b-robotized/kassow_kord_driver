@@ -39,6 +39,7 @@
 #include "kassow_kord_hardware_interface/kassow_ros_services.hpp"
 #include "kassow_kord_hardware_interface/kord_flags.hpp"
 #include "kassow_kord_hardware_interface/kord_services.hpp"
+#include "kassow_kord_hardware_interface/robot_flags.hpp"
 
 namespace kassow_kord_hardware_interface
 {
@@ -81,13 +82,7 @@ public:
     const rclcpp::Time & time, const rclcpp::Duration & period) override;
 
 private:
-  // UNCLEARABLE: flags that clean_alarms() cannot clear. ALL: also the flags it can clear.
-  enum class FlagScope
-  {
-    UNCLEARABLE,
-    ALL
-  };
-  std::optional<std::string> find_tripped_flags(FlagScope scope);
+  RobotFlags read_robot_flags();
   void log_flags(const char * event, bool only_on_change);
   bool clean_alarms();
   void read_digital_io();

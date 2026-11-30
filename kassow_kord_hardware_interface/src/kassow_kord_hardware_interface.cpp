@@ -396,12 +396,14 @@ hardware_interface::CallbackReturn KassowKordHardwareInterface::on_configure(
 hardware_interface::CallbackReturn KassowKordHardwareInterface::on_activate(
   const rclcpp_lifecycle::State & /*previous_state*/)
 {
-  // Refuse to activate while a stop flag is set. clean_alarms() cannot clear these flags.
   rcv_iface_->fetchData();
   log_flags("Activation start", false);
-  if (const auto tripped = find_tripped_flags(FlagScope::UNCLEARABLE))
+
+  // Refuse to activate if no request can clear the state of the robot.
+  if (const RobotFlags flags = read_robot_flags();
+      !flags.commands_allowed() && !flags.clear_request())
   {
-    RCLCPP_ERROR(get_logger(), "Cannot activate. Tripped: %s", tripped->c_str());
+    RCLCPP_ERROR(get_logger(), "Cannot activate. %s", flags.to_string().c_str());
     return hardware_interface::CallbackReturn::FAILURE;
   }
 
@@ -424,10 +426,10 @@ hardware_interface::CallbackReturn KassowKordHardwareInterface::on_activate(
   rcv_iface_->fetchData();
   log_flags("Alarms cleared", false);
 
-  // Refuse to activate if the robot is not in an allowed state after the alarms are cleared.
-  if (const auto tripped = find_tripped_flags(FlagScope::ALL))
+  // Refuse to activate if the robot does not accept commands after the alarms are cleared.
+  if (const RobotFlags flags = read_robot_flags(); !flags.commands_allowed())
   {
-    RCLCPP_ERROR(get_logger(), "Cannot activate. Tripped: %s", tripped->c_str());
+    RCLCPP_ERROR(get_logger(), "Cannot activate. %s", flags.to_string().c_str());
     return hardware_interface::CallbackReturn::FAILURE;
   }
   deactivate_latched_ = false;
@@ -481,79 +483,34 @@ hardware_interface::CallbackReturn KassowKordHardwareInterface::on_activate(
 // Logs all status flags. With only_on_change, it logs only if a flag changed since the last log.
 void KassowKordHardwareInterface::log_flags(const char * event, bool only_on_change)
 {
-  const std::array<unsigned int, 5> flags = {
-    rcv_iface_->getMotionFlags(), rcv_iface_->getRobotSafetyFlags(), rcv_iface_->getButtonFlags(),
-    rcv_iface_->getHWFlags(), rcv_iface_->systemAlarmState()};
-  if (only_on_change && flags == flags_logged_)
+  const RobotFlags flags = read_robot_flags();
+  const std::array<unsigned int, 5> values = {
+    flags.motion, flags.safety, flags.button, flags.hw, flags.alarm};
+  if (only_on_change && values == flags_logged_)
   {
     return;
   }
-  flags_logged_ = flags;
+  flags_logged_ = values;
   RCLCPP_INFO_EXPRESSION(
-    get_logger(), logging_verbose_,
-    "%s. motion=0x%X [%s] safety=0x%X [%s] button=0x%X [%s] hw=0x%X [%s] alarm=0x%X [%s]", event,
-    flags[0], motion_flags_to_string(flags[0]).c_str(), flags[1],
-    safety_flags_to_string(flags[1]).c_str(), flags[2], button_flags_to_string(flags[2]).c_str(),
-    flags[3], hw_flags_to_string(flags[3]).c_str(), flags[4], alarm_to_string(flags[4]).c_str());
+    get_logger(), logging_verbose_, "%s. %s", event, flags.to_string().c_str());
 }
 
-// Returns the tripped flags as text, or nothing if no flag is tripped.
-// With UNCLEARABLE, the motion and alarm flags that clean_alarms() can clear are not tested.
-std::optional<std::string> KassowKordHardwareInterface::find_tripped_flags(FlagScope scope)
+// Reads the status flags of the robot and copies them to the state of the ROS services.
+RobotFlags KassowKordHardwareInterface::read_robot_flags()
 {
-  const unsigned int motion_flags = rcv_iface_->getMotionFlags();
-  const unsigned int safety_flags = rcv_iface_->getRobotSafetyFlags();
-  const unsigned int button_flags = rcv_iface_->getButtonFlags();
-  const unsigned int hw_flags = rcv_iface_->getHWFlags();
-  const uint32_t alarm_state = rcv_iface_->systemAlarmState();
+  const RobotFlags flags{
+    rcv_iface_->getMotionFlags(), rcv_iface_->getRobotSafetyFlags(), rcv_iface_->getButtonFlags(),
+    rcv_iface_->getHWFlags(), rcv_iface_->systemAlarmState()};
 
   if (ros_services_)
   {
-    ros_services_->robot_state().motion_flags.store(motion_flags, std::memory_order_relaxed);
-    ros_services_->robot_state().safety_flags.store(safety_flags, std::memory_order_relaxed);
-    ros_services_->robot_state().button_flags.store(button_flags, std::memory_order_relaxed);
-    ros_services_->robot_state().hw_flags.store(hw_flags, std::memory_order_relaxed);
-    ros_services_->robot_state().alarm_state.store(alarm_state, std::memory_order_relaxed);
+    ros_services_->robot_state().motion_flags.store(flags.motion, std::memory_order_relaxed);
+    ros_services_->robot_state().safety_flags.store(flags.safety, std::memory_order_relaxed);
+    ros_services_->robot_state().button_flags.store(flags.button, std::memory_order_relaxed);
+    ros_services_->robot_state().hw_flags.store(flags.hw, std::memory_order_relaxed);
+    ros_services_->robot_state().alarm_state.store(flags.alarm, std::memory_order_relaxed);
   }
-
-  std::string msg;
-  const auto add = [&msg](const char * word, unsigned int tripped, const std::string & names)
-  {
-    if (tripped == 0)
-    {
-      return;
-    }
-    char hex[16];
-    std::snprintf(hex, sizeof(hex), "0x%X", tripped);
-    msg += std::string(word) + " " + hex + " " + names + "| ";
-  };
-
-  const unsigned int safety_tripped = safety_flags & STOP_SAFETY_FLAGS;
-  const unsigned int button_tripped = button_flags & STOP_BUTTON_FLAGS;
-  add("Safety", safety_tripped, safety_flags_to_string(safety_tripped));
-  add("Button", button_tripped, button_flags_to_string(button_tripped));
-  add("HW", hw_flags, hw_flags_to_string(hw_flags));
-
-  if (scope == FlagScope::ALL)
-  {
-    const unsigned int motion_tripped = motion_flags & ~ALLOWED_MOTION_FLAGS;
-    add("Motion", motion_tripped, motion_flags_to_string(motion_tripped));
-
-    if (((alarm_state >> 4) & 0x0F) == CNTXT_ESTOP || (alarm_state & 0x0F) == CAT_SAFETY_EVENT)
-    {
-      add("Alarm", alarm_state, alarm_to_string(alarm_state));
-    }
-  }
-
-  if (msg.empty())
-  {
-    return std::nullopt;
-  }
-  char all[128];
-  std::snprintf(
-    all, sizeof(all), "Flags: motion=0x%X safety=0x%X button=0x%X hw=0x%X alarm=0x%X", motion_flags,
-    safety_flags, button_flags, hw_flags, alarm_state);
-  return msg + all;
+  return flags;
 }
 
 hardware_interface::CallbackReturn KassowKordHardwareInterface::on_deactivate(
@@ -728,9 +685,10 @@ hardware_interface::return_type KassowKordHardwareInterface::write(
 {
   if (!deactivate_latched_)
   {
-    if (const auto tripped = find_tripped_flags(FlagScope::ALL))
+    const RobotFlags flags = read_robot_flags();
+    if (!flags.commands_allowed())
     {
-      RCLCPP_ERROR(get_logger(), "Deactivating. Tripped: %s", tripped->c_str());
+      RCLCPP_ERROR(get_logger(), "Deactivating. %s", flags.to_string().c_str());
       deactivate_latched_ = true;
     }
   }

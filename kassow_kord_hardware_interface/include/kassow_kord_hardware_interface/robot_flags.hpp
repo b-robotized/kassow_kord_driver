@@ -15,6 +15,7 @@
 
 #include <cstdint>
 #include <optional>
+#include <string>
 
 namespace kassow_kord_hardware_interface
 {
@@ -43,6 +44,9 @@ struct RobotFlags
   // The request that clears the current state. Empty if the API cannot clear it.
   // The robot can need more than one request. Send one, read the flags again, then call this again.
   std::optional<ClearRequest> clear_request() const;
+
+  // All values as hexadecimal numbers, each followed by the names of its set bits.
+  std::string to_string() const;
 };
 
 }  // namespace kassow_kord_hardware_interface

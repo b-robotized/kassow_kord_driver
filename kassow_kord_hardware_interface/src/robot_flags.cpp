@@ -12,6 +12,8 @@
 
 #include "kassow_kord_hardware_interface/robot_flags.hpp"
 
+#include <cstdio>
+
 #include "kassow_kord_hardware_interface/kord_flags.hpp"
 
 namespace kassow_kord_hardware_interface
@@ -60,6 +62,21 @@ std::optional<ClearRequest> RobotFlags::clear_request() const
     return ClearRequest::CBUN_EVENT;
   }
   return std::nullopt;
+}
+
+std::string RobotFlags::to_string() const
+{
+  const auto hex = [](unsigned int value)
+  {
+    char text[16];
+    std::snprintf(text, sizeof(text), "0x%X", value);
+    return std::string(text);
+  };
+  return "motion=" + hex(motion) + " [" + motion_flags_to_string(motion) +
+         "] safety=" + hex(safety) + " [" + safety_flags_to_string(safety) +
+         "] button=" + hex(button) + " [" + button_flags_to_string(button) + "] hw=" + hex(hw) +
+         " [" + hw_flags_to_string(hw) + "] alarm=" + hex(alarm) + " [" + alarm_to_string(alarm) +
+         "]";
 }
 
 }  // namespace kassow_kord_hardware_interface

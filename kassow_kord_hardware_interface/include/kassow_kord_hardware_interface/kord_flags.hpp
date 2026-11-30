@@ -89,9 +89,6 @@ enum ESystemAlarmContext : unsigned int
   CNTXT_SYSERR = 0x08
 };
 
-// Motion flags that are normal while the hardware is active.
-// Any other motion flag deactivates it.
-constexpr unsigned int ALLOWED_MOTION_FLAGS = MOTION_FLAG_STANDBY | MOTION_FLAG_TRACKING;
 // Safety and button flags that deactivate the hardware. Any HW flag deactivates it.
 constexpr unsigned int STOP_SAFETY_FLAGS =
   SAFETY_FLAG_ESTOP | SAFETY_FLAG_PSTOP | SAFETY_FLAG_SSTOP | SAFETY_FLAG_USER_CONF_REQ;
