@@ -34,7 +34,6 @@ bool RobotFlags::commands_allowed() const
 
 std::optional<ClearRequest> RobotFlags::clear_request() const
 {
-  // A stop button or a safety stop needs a person.
   if ((safety & PHYSICAL_STOP_SAFETY_FLAGS) || (button & STOP_BUTTON_FLAGS))
   {
     return std::nullopt;

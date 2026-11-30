@@ -29,22 +29,11 @@
  *   - ip_address (string, required): IP address of the robot controller.
  *   - port (int, required): Port number for Kord connection.
  *   - session_id (int, required): Kord session ID.
- *   - waitSync_timeout_ms (int, required): Kord session ID.
- *   - logging_verbose (bool, optional, default true): Log the status flags and the alarm clearing.
+ *   - waitSync_timeout_ms (int, required): Timeout of the KORD synchronization, in ms.
+ *   - logging_verbose (bool, optional, default true): Log the status flags and the clear requests.
  */
 namespace kassow_kord_hardware_interface
 {
-
-// bool KassowKordHardwareInterface::is_robot_stationary() const
-// {
-//   const double VELOCITY_THRESHOLD = 1e-4; // Adjust epsilon based on sensor noise
-//   for (size_t i = 0; i < KORD_JOINT_COUNT; ++i) {
-//     if (std::abs(velocity_states[i]) > VELOCITY_THRESHOLD) {
-//       return false;
-//     }
-//   }
-//   return true;
-// }
 
 double KassowKordHardwareInterface::get_max_joint_velocity() const
 {
@@ -72,7 +61,6 @@ hardware_interface::CallbackReturn KassowKordHardwareInterface::on_init(
 
   auto & hw_params = info_.hardware_parameters;
 
-  // Get required parameters
   if (hw_params.find("ip_address") != hw_params.end())
   {
     ip_address = hw_params.at("ip_address");
@@ -127,7 +115,6 @@ hardware_interface::CallbackReturn KassowKordHardwareInterface::on_init(
   size_t joint_index = 0;
   for (const hardware_interface::ComponentInfo & joint : info_.joints)
   {
-    // Validate we have one position command interface
     if (joint.command_interfaces.size() != 3)
     {
       RCLCPP_FATAL(
@@ -137,7 +124,6 @@ hardware_interface::CallbackReturn KassowKordHardwareInterface::on_init(
       return hardware_interface::CallbackReturn::ERROR;
     }
 
-    // Validate state interfaces
     int required_interfaces = 0;
 
     for (const auto & command_interface : joint.command_interfaces)
@@ -164,7 +150,6 @@ hardware_interface::CallbackReturn KassowKordHardwareInterface::on_init(
       return hardware_interface::CallbackReturn::ERROR;
     }
 
-    // Validate we have four state interface
     if (joint.state_interfaces.size() != 4)
     {
       RCLCPP_FATAL(
@@ -173,7 +158,6 @@ hardware_interface::CallbackReturn KassowKordHardwareInterface::on_init(
       return hardware_interface::CallbackReturn::ERROR;
     }
 
-    // Validate state interfaces
     required_interfaces = 0;
 
     for (const auto & state_interface : joint.state_interfaces)
@@ -209,7 +193,6 @@ hardware_interface::CallbackReturn KassowKordHardwareInterface::on_init(
     joint_index++;
   }
 
-  //  Populate the GPIO interfaces vectors
   size_t bit_index;
   std::string io_type;
   RCLCPP_INFO(get_logger(), "Found %zu GPIO component(s) in hardware info", info_.gpios.size());
@@ -285,7 +268,7 @@ hardware_interface::CallbackReturn KassowKordHardwareInterface::on_init(
     }
   }
 
-  // Optional TCP pose sensor, with the same interface names as in the UR driver
+  // Optional TCP pose sensor. The interface names are the same as in the UR driver.
   const std::array<std::string, KORD_TCP_POSE_SIZE> tcp_pose_names = {
     "position.x",    "position.y",    "position.z",   "orientation.x",
     "orientation.y", "orientation.z", "orientation.w"};
@@ -312,7 +295,6 @@ hardware_interface::CallbackReturn KassowKordHardwareInterface::on_init(
   kord_ = std::shared_ptr<kr2::kord::KordCore>(
     new kr2::kord::KordCore(ip_address, port, session_id, kr2::kord::UDP_CLIENT));
 
-  // Initialize Control and Receiver Interfaces.
   ctl_iface_ = std::make_unique<kr2::kord::ControlInterface>(kord_);
   rcv_iface_ = std::make_unique<kr2::kord::ReceiverInterface>(kord_);
 
@@ -400,7 +382,6 @@ hardware_interface::CallbackReturn KassowKordHardwareInterface::on_activate(
   rcv_iface_->fetchData();
   log_flags("Activation start", false);
 
-  // Reset robot errors and alarms as needed
   try
   {
     if (!clean_alarms())
@@ -415,11 +396,9 @@ hardware_interface::CallbackReturn KassowKordHardwareInterface::on_activate(
     return hardware_interface::CallbackReturn::ERROR;
   }
 
-  // Read initial joint positions and set them as the initial command values
   rcv_iface_->fetchData();
   log_flags("Alarms cleared", false);
 
-  // Refuse to activate if the robot does not accept commands after the alarms are cleared.
   if (const RobotFlags flags = read_robot_flags(); !flags.commands_allowed())
   {
     RCLCPP_ERROR(get_logger(), "Cannot activate. %s", flags.to_string().c_str());
@@ -427,6 +406,7 @@ hardware_interface::CallbackReturn KassowKordHardwareInterface::on_activate(
   }
   deactivate_latched_ = false;
 
+  // The first commands hold the current pose of the robot.
   position_states = rcv_iface_->getJoint(kr2::kord::ReceiverInterface::EJointValue::S_ACTUAL_Q);
   velocity_states = rcv_iface_->getJoint(kr2::kord::ReceiverInterface::EJointValue::S_ACTUAL_QD);
   acceleration_states =
@@ -445,7 +425,6 @@ hardware_interface::CallbackReturn KassowKordHardwareInterface::on_activate(
     set_command(joint_acceleration_itfs_[i], acceleration_states[i]);
   }
 
-  // Read the current outputs and use them as the initial output commands
   digital_outputs_sent_ = static_cast<uint64_t>(rcv_iface_->getDigitalOutput());
   digital_output_service_.reset();
   for (size_t i = 0; i < KORD_OUTPUT_COUNT; ++i)
@@ -473,7 +452,7 @@ hardware_interface::CallbackReturn KassowKordHardwareInterface::on_activate(
   return hardware_interface::CallbackReturn::SUCCESS;
 }
 
-// Logs all status flags. With only_on_change, it logs only if a flag changed since the last log.
+// Logs the status flags. With only_on_change, it logs only after a change.
 void KassowKordHardwareInterface::log_flags(const char * event, bool only_on_change)
 {
   const RobotFlags flags = read_robot_flags();
@@ -488,7 +467,7 @@ void KassowKordHardwareInterface::log_flags(const char * event, bool only_on_cha
     get_logger(), logging_verbose_, "%s. %s", event, flags.to_string().c_str());
 }
 
-// Reads the status flags of the robot and copies them to the state of the ROS services.
+// Reads the flags and copies them to the state of the ROS services.
 RobotFlags KassowKordHardwareInterface::read_robot_flags()
 {
   const RobotFlags flags{
@@ -520,7 +499,6 @@ hardware_interface::CallbackReturn KassowKordHardwareInterface::on_deactivate(
   return CallbackReturn::SUCCESS;
 }
 
-// read: fetch current joint states from the robot and populate ROS2 control state buffers.
 hardware_interface::return_type KassowKordHardwareInterface::read(
   const rclcpp::Time & /*time*/, const rclcpp::Duration & /*period*/)
 {
@@ -562,7 +540,7 @@ hardware_interface::return_type KassowKordHardwareInterface::read(
 
   if (rcv_iface_->systemAlarmState())
   {
-    // write() deactivates the hardware on safety violations
+    // write() deactivates the hardware when the robot does not accept commands.
     return hardware_interface::return_type::OK;
   }
 
@@ -714,7 +692,6 @@ hardware_interface::return_type KassowKordHardwareInterface::write(
 
 void KassowKordHardwareInterface::write_digital_outputs()
 {
-  // One IO request at a time
   if (digital_output_service_.get_state() != KordServiceState::IDLE)
   {
     return;

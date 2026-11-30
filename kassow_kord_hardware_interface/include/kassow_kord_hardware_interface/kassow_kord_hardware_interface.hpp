@@ -89,7 +89,6 @@ private:
   void update_digital_output_request();
   void process_ros_services();
   void write_digital_outputs();
-  // bool is_robot_stationary() const;
   double get_max_joint_velocity() const;
 
   std::shared_ptr<kr2::kord::KordCore> kord_;
@@ -126,11 +125,9 @@ private:
   int port;
   int waitSync_timeout_ms;
 
-  // ROS services in their own NRT thread. Created in on_configure, stopped in on_shutdown.
   std::unique_ptr<KassowRosServices> ros_services_;
   size_t update_rate_ = 500;
 
-  // Testing, to be removed:
   // Motion, safety, button, HW and alarm flags at the last log. The start value forces a log.
   std::array<unsigned int, 5> flags_logged_{~0u, ~0u, ~0u, ~0u, ~0u};
   bool skip_jcontrol_ = false;
