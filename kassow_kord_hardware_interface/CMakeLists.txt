@@ -3,7 +3,6 @@ project(kassow_kord_hardware_interface)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
-set(ENABLE_TEST FALSE)
 
 if(CMAKE_CXX_COMPILER_ID MATCHES "(GNU|Clang)")
   add_compile_options(-Wall -Wextra -Werror=conversion -Werror=unused-but-set-variable -Werror=return-type -Werror=shadow)
@@ -32,6 +31,7 @@ add_library(
   SHARED
   src/kassow_kord_hardware_interface.cpp
   src/kord_flags.cpp
+  src/robot_flags.cpp
   src/kassow_ros_services.cpp
 )
 target_include_directories(
@@ -68,15 +68,15 @@ install(
   DESTINATION include
 )
 
-if(ENABLE_TEST)
-  ament_add_gmock(test_kassow_kord_hardware_interface test/test_kassow_kord_hardware_interface.cpp)
-  target_include_directories(test_kassow_kord_hardware_interface PRIVATE include)
-  ament_target_dependencies(
-    test_kassow_kord_hardware_interface
-    hardware_interface
-    pluginlib
-    ros2_control_test_assets
+if(BUILD_TESTING)
+  find_package(ament_cmake_gmock REQUIRED)
+  ament_add_gmock(test_flags
+    test/test_kord_flags.cpp
+    test/test_robot_flags.cpp
+    src/kord_flags.cpp
+    src/robot_flags.cpp
   )
+  target_include_directories(test_flags PRIVATE include)
 endif()
 
 ament_export_include_directories(
