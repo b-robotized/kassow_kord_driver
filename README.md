@@ -317,6 +317,7 @@ This section covers how to run multiple robot instances simultaneously.
 - https://www.kassowrobots.com/downloads/product-manuals
 - https://kassowrobots.gitlab.io/kord-api-doc/index.html
 - https://gitlab.com/kassowrobots/kord-api
+- [Robot flags and command writing](./kassow_kord_hardware_interface/doc/robot_flags.md): how the driver uses the status flags and alarms.
 
 ## Known issues
 
