@@ -14,7 +14,7 @@
                       is_async:=false
                       scheduling_policy:=detached
                       thread_priority:=50
-                      cpu_affinity:=''"
+                      cpu_affinity:='[]'"
                       >
 
     <ros2_control name="${name}" type="system" is_async="${is_async}" rw_rate="250">

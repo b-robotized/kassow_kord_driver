@@ -12,7 +12,7 @@
   <xacro:arg name="robot_1_is_async" default="true"/>
   <xacro:arg name="robot_1_scheduling_policy" default="slave"/>
   <xacro:arg name="robot_1_thread_priority" default="70"/>
-  <xacro:arg name="robot_1_cpu_affinity" default=""/>
+  <xacro:arg name="robot_1_cpu_affinity" default="[]"/>
 
   <xacro:arg name="robot_2_model" default="kr810"/>
   <xacro:arg name="robot_2_prefix" default="kassow_left"/>
