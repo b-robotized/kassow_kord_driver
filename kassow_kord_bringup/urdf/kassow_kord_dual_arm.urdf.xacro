@@ -10,7 +10,7 @@
   <xacro:arg name="robot_1_session_id" default="1"/>
 
   <xacro:arg name="robot_1_is_async" default="true"/>
-  <xacro:arg name="robot_1_scheduling_policy" default="slave"/>
+  <xacro:arg name="robot_1_scheduling_policy" default="self_paced"/>
   <xacro:arg name="robot_1_thread_priority" default="70"/>
   <xacro:arg name="robot_1_cpu_affinity" default="[]"/>
 
@@ -21,7 +21,7 @@
   <xacro:arg name="robot_2_session_id" default="[2,3]"/>
 
   <xacro:arg name="robot_2_is_async" default="true"/>
-  <xacro:arg name="robot_2_scheduling_policy" default="slave"/>
+  <xacro:arg name="robot_2_scheduling_policy" default="self_paced"/>
   <xacro:arg name="robot_2_thread_priority" default="70"/>
   <xacro:arg name="robot_2_cpu_affinity" default="[2,3]"/>
 

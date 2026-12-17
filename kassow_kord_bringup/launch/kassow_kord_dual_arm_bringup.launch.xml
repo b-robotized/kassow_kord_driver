@@ -28,13 +28,19 @@
       <choice value="real"/>
   </arg>
 
+  <arg name="robot_1_ip_address" default="10.23.23.205" description="IP address of the robot."/>
+  <arg name="robot_1_port" default="28284" description="Port of the robot."/>
+  <arg name="robot_1_session_id" default="1" description="Session ID of the robot."/>
   <arg name="robot_1_is_async" default="true"/>
-  <arg name="robot_1_scheduling_policy" default="slave"/>
+  <arg name="robot_1_scheduling_policy" default="self_paced"/>
   <arg name="robot_1_thread_priority" default="70"/>
   <arg name="robot_1_cpu_affinity" default="[2,3]"/>
 
+  <arg name="robot_2_ip_address" default="10.23.23.204" description="IP address of the robot."/>
+  <arg name="robot_2_port" default="28283" description="Port of the robot."/>
+  <arg name="robot_2_session_id" default="1" description="Session ID of the robot."/>
   <arg name="robot_2_is_async" default="true"/>
-  <arg name="robot_2_scheduling_policy" default="slave"/>
+  <arg name="robot_2_scheduling_policy" default="self_paced"/>
   <arg name="robot_2_thread_priority" default="70"/>
   <arg name="robot_2_cpu_affinity" default="[2,3]"/>
 
@@ -47,10 +53,16 @@
     <arg name="robot_1_model" value="$(var robot_1_model)"/>
     <arg name="robot_2_model" value="$(var robot_2_model)"/>
     <arg name="ros2_control_hardware_type" value="$(var ros2_control_hardware_type)"/>
+    <arg name="robot_1_ip_address" value="$(var robot_1_ip_address)"/>
+    <arg name="robot_1_port" value="$(var robot_1_port)"/>
+    <arg name="robot_1_session_id" value="$(var robot_1_session_id)"/>
     <arg name="robot_1_is_async" value="$(var robot_1_is_async)"/>
     <arg name="robot_1_scheduling_policy" value="$(var robot_1_scheduling_policy)"/>
     <arg name="robot_1_thread_priority" value="$(var robot_1_thread_priority)"/>
     <arg name="robot_1_cpu_affinity" value="$(var robot_1_cpu_affinity)"/>
+    <arg name="robot_2_ip_address" value="$(var robot_2_ip_address)"/>
+    <arg name="robot_2_port" value="$(var robot_2_port)"/>
+    <arg name="robot_2_session_id" value="$(var robot_2_session_id)"/>
     <arg name="robot_2_is_async" value="$(var robot_2_is_async)"/>
     <arg name="robot_2_scheduling_policy" value="$(var robot_2_scheduling_policy)"/>
     <arg name="robot_2_thread_priority" value="$(var robot_2_thread_priority)"/>

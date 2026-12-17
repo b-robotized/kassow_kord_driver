@@ -35,7 +35,7 @@
   <arg name="robot_1_model" default="kr810" description="The Kassow robot model to use."/>
 
   <arg name="robot_1_is_async" default="true"/>
-  <arg name="robot_1_scheduling_policy" default="slave"/>
+  <arg name="robot_1_scheduling_policy" default="self_paced"/>
   <arg name="robot_1_thread_priority" default="70"/>
   <arg name="robot_1_cpu_affinity" default="[2,3]"/>
 
@@ -46,7 +46,7 @@
   <arg name="robot_2_model" default="kr810" description="The Kassow robot model to use."/>
 
   <arg name="robot_2_is_async" default="true"/>
-  <arg name="robot_2_scheduling_policy" default="slave"/>
+  <arg name="robot_2_scheduling_policy" default="self_paced"/>
   <arg name="robot_2_thread_priority" default="70"/>
   <arg name="robot_2_cpu_affinity" default="[2,3]"/>
 
