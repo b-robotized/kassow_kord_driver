@@ -158,6 +158,19 @@ kassow_gpio_controller:
           - kassow_TB_2
           - kassow_TB_3
           - kassow_TB_4
+          - kassow_TB_5
+          - kassow_TB_6
+          - kassow_TB_7
+          - kassow_TB_8
+          # Only with edge_io_board:=true
+          # - kassow_DO_9
+          # - kassow_DO_10
+          # - kassow_DO_11
+          # - kassow_DO_12
+          # - kassow_DO_13
+          # - kassow_DO_14
+          # - kassow_DO_15
+          # - kassow_DO_16
 
     state_interfaces:
       kassow_digital_IOs:
@@ -178,6 +191,10 @@ kassow_gpio_controller:
           - kassow_TB_2
           - kassow_TB_3
           - kassow_TB_4
+          - kassow_TB_5
+          - kassow_TB_6
+          - kassow_TB_7
+          - kassow_TB_8
           - kassow_DI_1
           - kassow_DI_2
           - kassow_DI_3
@@ -194,6 +211,47 @@ kassow_gpio_controller:
           - kassow_DI_14
           - kassow_DI_15
           - kassow_DI_16
+          - kassow_SDI_1
+          - kassow_SDI_2
+          - kassow_SDI_3
+          - kassow_SDI_4
+          # Only with edge_io_board:=true
+          # - kassow_DO_9
+          # - kassow_DO_10
+          # - kassow_DO_11
+          # - kassow_DO_12
+          # - kassow_DO_13
+          # - kassow_DO_14
+          # - kassow_DO_15
+          # - kassow_DO_16
+          # - kassow_DI_17
+          # - kassow_DI_18
+          # - kassow_DI_19
+          # - kassow_DI_20
+          # - kassow_DI_21
+          # - kassow_DI_22
+          # - kassow_DI_23
+          # - kassow_DI_24
+          # - kassow_DI_25
+          # - kassow_DI_26
+          # - kassow_DI_27
+          # - kassow_DI_28
+          # - kassow_DI_29
+          # - kassow_DI_30
+          # - kassow_DI_31
+          # - kassow_DI_32
+          # - kassow_SDI_5
+          # - kassow_SDI_6
+          # - kassow_SDI_7
+          # - kassow_SDI_8
+          # - kassow_SDI_9
+          # - kassow_SDI_10
+          # - kassow_SDI_11
+          # - kassow_SDI_12
+          # - kassow_SDI_13
+          # - kassow_SDI_14
+          # - kassow_SDI_15
+          # - kassow_SDI_16
 
 
 kassow_tcp_pose_broadcaster:

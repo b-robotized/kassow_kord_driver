@@ -22,6 +22,7 @@
 
   <arg name="prefix" default="kassow" description="Prefix of the joint names, useful for multi-robot setup. If changed, joint names in controller config must also be updated."/>
   <arg name="robot_model" default="kr810" description="The Kassow robot model to use."/>
+  <arg name="edge_io_board" default="false" description="Add the ports of the Edge IO board. The robot must have this board."/>
   <arg name="ros2_control_hardware_type" default="mock" description="Hardware type: mock or real">
       <choice value="mock"/>
       <choice value="real"/>
@@ -47,6 +48,7 @@
                                         thread_priority:=$(var thread_priority) \
                                         cpu_affinity:=$(var cpu_affinity) \
                                         robot_model:=$(var robot_model) \
+                                        edge_io_board:=$(var edge_io_board) \
                                         prefix:=$(var prefix) \
                                         ip_address:=$(var ip_address) \
                                         port:=$(var port) \

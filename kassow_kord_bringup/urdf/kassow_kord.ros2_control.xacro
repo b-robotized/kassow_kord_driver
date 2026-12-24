@@ -14,7 +14,8 @@
                       is_async:=false
                       scheduling_policy:=detached
                       thread_priority:=50
-                      cpu_affinity:='[]'"
+                      cpu_affinity:='[]'
+                      edge_io_board:=false"
                       >
 
     <ros2_control name="${name}" type="system" is_async="${is_async}" rw_rate="250">
@@ -126,6 +127,12 @@
         <xacro:io_state_interface name="${prefix}_DI_15" io_type="input" bit_index="14"/>
         <xacro:io_state_interface name="${prefix}_DI_16" io_type="input" bit_index="15"/>
 
+        <!-- Safe Inputs SDI1 - SDI4 - Bit indexes 16 - 19 -->
+        <xacro:io_state_interface name="${prefix}_SDI_1" io_type="input" bit_index="16"/>
+        <xacro:io_state_interface name="${prefix}_SDI_2" io_type="input" bit_index="17"/>
+        <xacro:io_state_interface name="${prefix}_SDI_3" io_type="input" bit_index="18"/>
+        <xacro:io_state_interface name="${prefix}_SDI_4" io_type="input" bit_index="19"/>
+
 
         <!-- Digital Outputs-->
          <!-- Bit indexes are defined according to the convention used in Kassow API-->
@@ -160,16 +167,77 @@
         <xacro:io_state_interface name="${prefix}_DO_7" io_type="output" bit_index="10"/>
         <xacro:io_state_interface name="${prefix}_DO_8" io_type="output" bit_index="11"/>
 
-        <!-- Digital IO ToolB TB1 - TB4 - Bit indexes 12 - 15 -->
+        <!-- Digital IO ToolB TB1 - TB4 - Bit indexes 12 - 15, TB5 - TB8 - Bit indexes 24 - 27 -->
         <xacro:io_command_interface name="${prefix}_TB_1" io_type="output" bit_index="12"/>
         <xacro:io_command_interface name="${prefix}_TB_2" io_type="output" bit_index="13"/>
         <xacro:io_command_interface name="${prefix}_TB_3" io_type="output" bit_index="14"/>
         <xacro:io_command_interface name="${prefix}_TB_4" io_type="output" bit_index="15"/>
+        <xacro:io_command_interface name="${prefix}_TB_5" io_type="output" bit_index="24"/>
+        <xacro:io_command_interface name="${prefix}_TB_6" io_type="output" bit_index="25"/>
+        <xacro:io_command_interface name="${prefix}_TB_7" io_type="output" bit_index="26"/>
+        <xacro:io_command_interface name="${prefix}_TB_8" io_type="output" bit_index="27"/>
 
         <xacro:io_state_interface name="${prefix}_TB_1" io_type="output" bit_index="12"/>
         <xacro:io_state_interface name="${prefix}_TB_2" io_type="output" bit_index="13"/>
         <xacro:io_state_interface name="${prefix}_TB_3" io_type="output" bit_index="14"/>
         <xacro:io_state_interface name="${prefix}_TB_4" io_type="output" bit_index="15"/>
+        <xacro:io_state_interface name="${prefix}_TB_5" io_type="output" bit_index="24"/>
+        <xacro:io_state_interface name="${prefix}_TB_6" io_type="output" bit_index="25"/>
+        <xacro:io_state_interface name="${prefix}_TB_7" io_type="output" bit_index="26"/>
+        <xacro:io_state_interface name="${prefix}_TB_8" io_type="output" bit_index="27"/>
+
+        <xacro:if value="${edge_io_board}">
+          <!-- Digital Inputs DI17 - DI32 - Bit indexes 32 - 47 -->
+          <xacro:io_state_interface name="${prefix}_DI_17" io_type="input" bit_index="32"/>
+          <xacro:io_state_interface name="${prefix}_DI_18" io_type="input" bit_index="33"/>
+          <xacro:io_state_interface name="${prefix}_DI_19" io_type="input" bit_index="34"/>
+          <xacro:io_state_interface name="${prefix}_DI_20" io_type="input" bit_index="35"/>
+          <xacro:io_state_interface name="${prefix}_DI_21" io_type="input" bit_index="36"/>
+          <xacro:io_state_interface name="${prefix}_DI_22" io_type="input" bit_index="37"/>
+          <xacro:io_state_interface name="${prefix}_DI_23" io_type="input" bit_index="38"/>
+          <xacro:io_state_interface name="${prefix}_DI_24" io_type="input" bit_index="39"/>
+          <xacro:io_state_interface name="${prefix}_DI_25" io_type="input" bit_index="40"/>
+          <xacro:io_state_interface name="${prefix}_DI_26" io_type="input" bit_index="41"/>
+          <xacro:io_state_interface name="${prefix}_DI_27" io_type="input" bit_index="42"/>
+          <xacro:io_state_interface name="${prefix}_DI_28" io_type="input" bit_index="43"/>
+          <xacro:io_state_interface name="${prefix}_DI_29" io_type="input" bit_index="44"/>
+          <xacro:io_state_interface name="${prefix}_DI_30" io_type="input" bit_index="45"/>
+          <xacro:io_state_interface name="${prefix}_DI_31" io_type="input" bit_index="46"/>
+          <xacro:io_state_interface name="${prefix}_DI_32" io_type="input" bit_index="47"/>
+
+          <!-- Safe Inputs SDI5 - SDI16 - Bit indexes 20 - 31 -->
+          <xacro:io_state_interface name="${prefix}_SDI_5" io_type="input" bit_index="20"/>
+          <xacro:io_state_interface name="${prefix}_SDI_6" io_type="input" bit_index="21"/>
+          <xacro:io_state_interface name="${prefix}_SDI_7" io_type="input" bit_index="22"/>
+          <xacro:io_state_interface name="${prefix}_SDI_8" io_type="input" bit_index="23"/>
+          <xacro:io_state_interface name="${prefix}_SDI_9" io_type="input" bit_index="24"/>
+          <xacro:io_state_interface name="${prefix}_SDI_10" io_type="input" bit_index="25"/>
+          <xacro:io_state_interface name="${prefix}_SDI_11" io_type="input" bit_index="26"/>
+          <xacro:io_state_interface name="${prefix}_SDI_12" io_type="input" bit_index="27"/>
+          <xacro:io_state_interface name="${prefix}_SDI_13" io_type="input" bit_index="28"/>
+          <xacro:io_state_interface name="${prefix}_SDI_14" io_type="input" bit_index="29"/>
+          <xacro:io_state_interface name="${prefix}_SDI_15" io_type="input" bit_index="30"/>
+          <xacro:io_state_interface name="${prefix}_SDI_16" io_type="input" bit_index="31"/>
+
+          <!-- Digital Outputs DO9 - DO16 - Bit indexes 32 - 39 -->
+          <xacro:io_command_interface name="${prefix}_DO_9" io_type="output" bit_index="32"/>
+          <xacro:io_command_interface name="${prefix}_DO_10" io_type="output" bit_index="33"/>
+          <xacro:io_command_interface name="${prefix}_DO_11" io_type="output" bit_index="34"/>
+          <xacro:io_command_interface name="${prefix}_DO_12" io_type="output" bit_index="35"/>
+          <xacro:io_command_interface name="${prefix}_DO_13" io_type="output" bit_index="36"/>
+          <xacro:io_command_interface name="${prefix}_DO_14" io_type="output" bit_index="37"/>
+          <xacro:io_command_interface name="${prefix}_DO_15" io_type="output" bit_index="38"/>
+          <xacro:io_command_interface name="${prefix}_DO_16" io_type="output" bit_index="39"/>
+
+          <xacro:io_state_interface name="${prefix}_DO_9" io_type="output" bit_index="32"/>
+          <xacro:io_state_interface name="${prefix}_DO_10" io_type="output" bit_index="33"/>
+          <xacro:io_state_interface name="${prefix}_DO_11" io_type="output" bit_index="34"/>
+          <xacro:io_state_interface name="${prefix}_DO_12" io_type="output" bit_index="35"/>
+          <xacro:io_state_interface name="${prefix}_DO_13" io_type="output" bit_index="36"/>
+          <xacro:io_state_interface name="${prefix}_DO_14" io_type="output" bit_index="37"/>
+          <xacro:io_state_interface name="${prefix}_DO_15" io_type="output" bit_index="38"/>
+          <xacro:io_state_interface name="${prefix}_DO_16" io_type="output" bit_index="39"/>
+        </xacro:if>
 
       </gpio>
 

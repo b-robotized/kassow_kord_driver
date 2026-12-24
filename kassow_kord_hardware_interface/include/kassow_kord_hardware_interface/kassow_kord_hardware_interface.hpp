@@ -44,8 +44,8 @@
 namespace kassow_kord_hardware_interface
 {
 const size_t KORD_JOINT_COUNT = 7;
-const size_t KORD_INPUT_COUNT = 16;
-const size_t KORD_OUTPUT_COUNT = 16;
+const size_t KORD_INPUT_COUNT = 64;
+const size_t KORD_OUTPUT_COUNT = 64;
 // TCP pose: position x, y, z and orientation quaternion x, y, z, w
 const size_t KORD_TCP_POSE_SIZE = 7;
 
