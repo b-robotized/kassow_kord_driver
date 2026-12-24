@@ -127,12 +127,6 @@
         <xacro:io_state_interface name="${prefix}_DI_15" io_type="input" bit_index="14"/>
         <xacro:io_state_interface name="${prefix}_DI_16" io_type="input" bit_index="15"/>
 
-        <!-- Safe Inputs SDI1 - SDI4 - Bit indexes 16 - 19 -->
-        <xacro:io_state_interface name="${prefix}_SDI_1" io_type="input" bit_index="16"/>
-        <xacro:io_state_interface name="${prefix}_SDI_2" io_type="input" bit_index="17"/>
-        <xacro:io_state_interface name="${prefix}_SDI_3" io_type="input" bit_index="18"/>
-        <xacro:io_state_interface name="${prefix}_SDI_4" io_type="input" bit_index="19"/>
-
 
         <!-- Digital Outputs-->
          <!-- Bit indexes are defined according to the convention used in Kassow API-->
@@ -204,20 +198,6 @@
           <xacro:io_state_interface name="${prefix}_DI_30" io_type="input" bit_index="45"/>
           <xacro:io_state_interface name="${prefix}_DI_31" io_type="input" bit_index="46"/>
           <xacro:io_state_interface name="${prefix}_DI_32" io_type="input" bit_index="47"/>
-
-          <!-- Safe Inputs SDI5 - SDI16 - Bit indexes 20 - 31 -->
-          <xacro:io_state_interface name="${prefix}_SDI_5" io_type="input" bit_index="20"/>
-          <xacro:io_state_interface name="${prefix}_SDI_6" io_type="input" bit_index="21"/>
-          <xacro:io_state_interface name="${prefix}_SDI_7" io_type="input" bit_index="22"/>
-          <xacro:io_state_interface name="${prefix}_SDI_8" io_type="input" bit_index="23"/>
-          <xacro:io_state_interface name="${prefix}_SDI_9" io_type="input" bit_index="24"/>
-          <xacro:io_state_interface name="${prefix}_SDI_10" io_type="input" bit_index="25"/>
-          <xacro:io_state_interface name="${prefix}_SDI_11" io_type="input" bit_index="26"/>
-          <xacro:io_state_interface name="${prefix}_SDI_12" io_type="input" bit_index="27"/>
-          <xacro:io_state_interface name="${prefix}_SDI_13" io_type="input" bit_index="28"/>
-          <xacro:io_state_interface name="${prefix}_SDI_14" io_type="input" bit_index="29"/>
-          <xacro:io_state_interface name="${prefix}_SDI_15" io_type="input" bit_index="30"/>
-          <xacro:io_state_interface name="${prefix}_SDI_16" io_type="input" bit_index="31"/>
 
           <!-- Digital Outputs DO9 - DO16 - Bit indexes 32 - 39 -->
           <xacro:io_command_interface name="${prefix}_DO_9" io_type="output" bit_index="32"/>

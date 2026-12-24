@@ -34,8 +34,7 @@ The driver reads the inputs with `getDigitalInput()`.
 | Bits | Ports | Interfaces | Available |
 |---|---|---|---|
 | 0-15 | `DI_1` - `DI_16` | state | always |
-| 16-19 | `SDI_1` - `SDI_4` (safe inputs) | state | always |
-| 20-31 | `SDI_5` - `SDI_16` (safe inputs) | state | `edge_io_board` |
+| 16-31 | Safe inputs SDI 1-16 | none | not in the driver |
 | 32-47 | `DI_17` - `DI_32` | state | `edge_io_board` |
 | 48-63 | Not used | | |
 

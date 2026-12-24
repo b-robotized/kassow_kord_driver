@@ -211,10 +211,6 @@ kassow_gpio_controller:
           - kassow_DI_14
           - kassow_DI_15
           - kassow_DI_16
-          - kassow_SDI_1
-          - kassow_SDI_2
-          - kassow_SDI_3
-          - kassow_SDI_4
           # Only with edge_io_board:=true
           # - kassow_DO_9
           # - kassow_DO_10
@@ -240,18 +236,6 @@ kassow_gpio_controller:
           # - kassow_DI_30
           # - kassow_DI_31
           # - kassow_DI_32
-          # - kassow_SDI_5
-          # - kassow_SDI_6
-          # - kassow_SDI_7
-          # - kassow_SDI_8
-          # - kassow_SDI_9
-          # - kassow_SDI_10
-          # - kassow_SDI_11
-          # - kassow_SDI_12
-          # - kassow_SDI_13
-          # - kassow_SDI_14
-          # - kassow_SDI_15
-          # - kassow_SDI_16
 
 
 kassow_tcp_pose_broadcaster:
