@@ -318,6 +318,7 @@ This section covers how to run multiple robot instances simultaneously.
 - https://kassowrobots.gitlab.io/kord-api-doc/index.html
 - https://gitlab.com/kassowrobots/kord-api
 - [Robot flags and command writing](./kassow_kord_hardware_interface/doc/robot_flags.md): how the driver uses the status flags and alarms.
+- [Digital inputs and outputs](./kassow_kord_hardware_interface/doc/digital_io.md): the bit of each port and the Edge IO board option.
 
 ## Known issues
 
