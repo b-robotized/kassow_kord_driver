@@ -37,7 +37,7 @@
 
   <!-- Async parameters -->
   <arg name="is_async" default="true" description="Run ros2_control in async mode."/>
-  <arg name="scheduling_policy" default="slave" description="Thread scheduling policy."/>
+  <arg name="scheduling_policy" default="self_paced" description="Thread scheduling policy."/>
   <arg name="thread_priority" default="70" description="Thread priority for async mode."/>
   <arg name="cpu_affinity" default="[2,3]" description="CPU affinity for async threads."/>
 

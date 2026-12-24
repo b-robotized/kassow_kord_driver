@@ -27,6 +27,10 @@
       <choice value="real"/>
   </arg>
 
+  <arg name="ip_address" default="10.23.23.206" description="IP address of the robot."/>
+  <arg name="port" default="28283" description="Port of the robot."/>
+  <arg name="session_id" default="1" description="Session ID of the robot."/>
+
   <arg name="configuration_package" default="kassow_kord_bringup" description="The ROS package where we find the configuration files."/>
   <let name="cm_name" value="b_controlled_box_cm"/>
   <let name="controllers_yaml_file" value="kassow_kord_controllers.yaml"/>
@@ -34,7 +38,7 @@
 
   <!-- ######### ROS2 CONTROL ASYNC PARAMETERS ###################### -->
   <arg name="is_async" default="true"/>
-  <arg name="scheduling_policy" default="slave"/>
+  <arg name="scheduling_policy" default="self_paced"/>
   <arg name="thread_priority" default="70"/>
   <arg name="cpu_affinity" default="[2,3]"/>
 
@@ -43,6 +47,9 @@
     <arg name="robot_model" value="$(var robot_model)"/>
     <arg name="edge_io_board" value="$(var edge_io_board)"/>
     <arg name="ros2_control_hardware_type" value="$(var ros2_control_hardware_type)"/>
+    <arg name="ip_address" value="$(var ip_address)"/>
+    <arg name="port" value="$(var port)"/>
+    <arg name="session_id" value="$(var session_id)"/>
     <arg name="is_async" value="$(var is_async)"/>
     <arg name="scheduling_policy" value="$(var scheduling_policy)"/>
     <arg name="thread_priority" value="$(var thread_priority)"/>

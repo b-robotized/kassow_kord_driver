@@ -22,7 +22,7 @@
 
   <xacro:arg name="thread_priority" default="70"/>
   <xacro:arg name="cpu_affinity" default="[2,3]"/>
-  <xacro:arg name="scheduling_policy" default="slave"/>
+  <xacro:arg name="scheduling_policy" default="self_paced"/>
   <xacro:arg name="is_async" default="true"/>
 
   <xacro:kassow_kord_ros2_control
