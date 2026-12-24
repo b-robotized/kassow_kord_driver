@@ -38,6 +38,35 @@ The driver reads the inputs with `getDigitalInput()`.
 | 32-47 | `DI_17` - `DI_32` | state | `edge_io_board` |
 | 48-63 | Not used | | |
 
+## Setting the outputs
+
+The driver compares the commands with the output state of the robot and sends a KORD request for the differences.
+
+- It sends a request only when a command changes.
+- A request sets bits or clears bits. If a command needs both, the driver clears the bits first. It sets the other bits after the robot shows the cleared bits.
+- Only one request is active at a time. The driver ignores command changes until the request is finished, then it uses the latest commands. A toggle that is shorter than one request is lost.
+- A request is successful when the output state shows the requested bits.
+- If the robot refuses the request, or the outputs do not change within `io_request_timeout`, the driver logs the outputs that did not change. It does not send the request again, and it does not set bits after a failed clear. It sends the next request when a command changes, and this request also includes the failed outputs.
+- The commands do not stop the motion commands.
+
+`io_request_timeout` is a hardware parameter in seconds. The default is 1.0.
+
+Example: `DO_1` on and `DO_2` off in one command.
+
+```mermaid
+sequenceDiagram
+  participant C as Controller
+  participant D as Driver
+  participant R as Robot
+  C->>D: DO_1 = 1.0, DO_2 = 0.0
+  D->>R: request: clear DO_2
+  Note over D: ignores command changes
+  R-->>D: output state: DO_2 off
+  D->>R: request: set DO_1
+  R-->>D: output state: DO_1 on
+  Note over D: waits for the next command change
+```
+
 ## Edge IO board
 
 The ports of the Edge IO board are off by default. To use them:

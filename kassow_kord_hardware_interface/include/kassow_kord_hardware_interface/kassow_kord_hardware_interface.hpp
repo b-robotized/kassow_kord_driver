@@ -49,6 +49,18 @@ const size_t KORD_OUTPUT_COUNT = 64;
 // TCP pose: position x, y, z and orientation quaternion x, y, z, w
 const size_t KORD_TCP_POSE_SIZE = 7;
 
+/// Digital output commands as bitfields. The mask selects the outputs that have a command.
+struct DigitalOutputCommands
+{
+  uint64_t values = 0;
+  uint64_t mask = 0;
+
+  bool operator==(const DigitalOutputCommands & other) const
+  {
+    return values == other.values && mask == other.mask;
+  }
+};
+
 class KassowKordHardwareInterface : public hardware_interface::SystemInterface
 {
 public:
@@ -88,6 +100,7 @@ private:
   void read_digital_io();
   void update_digital_output_request();
   void process_ros_services();
+  DigitalOutputCommands get_digital_output_commands() const;
   void write_digital_outputs();
   double get_max_joint_velocity() const;
 
@@ -116,9 +129,14 @@ private:
   std::array<std::string, KORD_TCP_POSE_SIZE> tcp_pose_itfs_;
   bool has_tcp_pose_ = false;
 
-  // Digital outputs: bitfield of the outputs confirmed by KORD, and the request in progress.
-  uint64_t digital_outputs_sent_ = 0;
+  // Digital outputs: the request in progress, the commands it was made from, and the last commands
+  // that need no more requests.
   KordDigitalOutputService digital_output_service_;
+  DigitalOutputCommands output_commands_requested_;
+  DigitalOutputCommands output_commands_handled_;
+  double io_request_timeout_ = 1.0;  // s
+  size_t io_request_timeout_ticks_ = 0;
+  std::string outputs_unchanged_;  // for the log, memory reserved in on_init()
 
   std::string ip_address;
   int session_id;

@@ -77,6 +77,10 @@ if(BUILD_TESTING)
     src/robot_flags.cpp
   )
   target_include_directories(test_flags PRIVATE include)
+
+  ament_add_gmock(test_kord_services test/test_kord_services.cpp)
+  target_include_directories(test_kord_services PRIVATE include)
+  target_link_libraries(test_kord_services kord-api::kord-api)
 endif()
 
 ament_export_include_directories(

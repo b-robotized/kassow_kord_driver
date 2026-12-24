@@ -30,6 +30,7 @@
  *   - port (int, required): Port number for Kord connection.
  *   - session_id (int, required): Kord session ID.
  *   - waitSync_timeout_ms (int, required): Timeout of the KORD synchronization, in ms.
+ *   - io_request_timeout (double, optional, default 1.0): Timeout of a digital output change, in s.
  *   - logging_verbose (bool, optional, default true): Log the status flags and the clear requests.
  */
 namespace kassow_kord_hardware_interface
@@ -103,6 +104,16 @@ hardware_interface::CallbackReturn KassowKordHardwareInterface::on_init(
 
   logging_verbose_ = hw_params.find("logging_verbose") == hw_params.end() ||
                      hardware_interface::parse_bool(hw_params.at("logging_verbose"));
+
+  if (hw_params.find("io_request_timeout") != hw_params.end())
+  {
+    io_request_timeout_ = hardware_interface::stod(hw_params.at("io_request_timeout"));
+  }
+  if (!(io_request_timeout_ > 0.0))
+  {
+    RCLCPP_FATAL(get_logger(), "Parameter 'io_request_timeout' must be greater than 0");
+    return hardware_interface::CallbackReturn::ERROR;
+  }
 
   if (info_.joints.size() != KORD_JOINT_COUNT)
   {
@@ -268,6 +279,13 @@ hardware_interface::CallbackReturn KassowKordHardwareInterface::on_init(
     }
   }
 
+  size_t names_size = 0;
+  for (const auto & name : digital_outputs_itfs_)
+  {
+    names_size += name.size() + 1;
+  }
+  outputs_unchanged_.reserve(names_size);
+
   // Optional TCP pose sensor. The interface names are the same as in the UR driver.
   const std::array<std::string, KORD_TCP_POSE_SIZE> tcp_pose_names = {
     "position.x",    "position.y",    "position.z",   "orientation.x",
@@ -371,6 +389,8 @@ hardware_interface::CallbackReturn KassowKordHardwareInterface::on_configure(
     ros_services_ = std::make_unique<KassowRosServices>(info_.name + "_services", update_rate_);
     ros_services_->start();
   }
+  io_request_timeout_ticks_ =
+    static_cast<size_t>(std::ceil(io_request_timeout_ * static_cast<double>(update_rate_)));
 
   RCLCPP_INFO(get_logger(), "KassowKordHardwareInterface configured and connected");
   return hardware_interface::CallbackReturn::SUCCESS;
@@ -425,21 +445,21 @@ hardware_interface::CallbackReturn KassowKordHardwareInterface::on_activate(
     set_command(joint_acceleration_itfs_[i], acceleration_states[i]);
   }
 
-  digital_outputs_sent_ = static_cast<uint64_t>(rcv_iface_->getDigitalOutput());
+  // The first digital output commands keep the current state of the outputs.
+  const auto digital_output = static_cast<uint64_t>(rcv_iface_->getDigitalOutput());
   digital_output_service_.reset();
   for (size_t i = 0; i < KORD_OUTPUT_COUNT; ++i)
   {
     if (!digital_outputs_itfs_[i].empty())
     {
-      const double value =
-        bit_helpers::bit_to_double(bit_helpers::is_set(digital_outputs_sent_, i));
+      const double value = bit_helpers::bit_to_double(bit_helpers::is_set(digital_output, i));
       set_state(digital_outputs_itfs_[i], value);
       set_command(digital_outputs_itfs_[i], value);
     }
   }
+  output_commands_handled_ = get_digital_output_commands();
   RCLCPP_INFO_EXPRESSION(
-    get_logger(), logging_verbose_, "Initial digital output state: 0x%016lX",
-    digital_outputs_sent_);
+    get_logger(), logging_verbose_, "Initial digital output state: 0x%016lX", digital_output);
 
   skip_jcontrol_ = false;
   if (ros_services_)
@@ -572,7 +592,7 @@ void KassowKordHardwareInterface::read_digital_io()
   }
 }
 
-// IO request: monitored with the request ID. directJControl is not paused.
+// IO request: monitored with the output state. directJControl is not paused.
 void KassowKordHardwareInterface::update_digital_output_request()
 {
   if (digital_output_service_.get_state() == KordServiceState::DISPATCHED)
@@ -584,21 +604,28 @@ void KassowKordHardwareInterface::update_digital_output_request()
     return;
   }
 
-  const auto rid = digital_output_service_.get_request_rid();
-  switch (digital_output_service_.release())
+  const auto state = digital_output_service_.get_state();
+  if (state != KordServiceState::SUCCESS)
   {
-    case KordServiceState::SUCCESS:
-      digital_outputs_sent_ |= digital_output_service_.get_enable_mask();
-      digital_outputs_sent_ &= ~digital_output_service_.get_disable_mask();
-      RCLCPP_INFO(get_logger(), "Digital output request %ld finished.", rid);
-      break;
-    case KordServiceState::TIMEOUT:
-      RCLCPP_ERROR(get_logger(), "Digital output request %ld timed out.", rid);
-      break;
-    default:
-      RCLCPP_ERROR(get_logger(), "Digital output request %ld failed.", rid);
-      break;
+    // Do not send the request again. The next request needs new commands.
+    output_commands_handled_ = output_commands_requested_;
+
+    const uint64_t unchanged = digital_output_service_.get_unchanged_bits(
+      static_cast<uint64_t>(rcv_iface_->getDigitalOutput()));
+    outputs_unchanged_.clear();
+    for (size_t i = 0; i < KORD_OUTPUT_COUNT; ++i)
+    {
+      if (bit_helpers::is_set(unchanged, i))
+      {
+        outputs_unchanged_ += ' ';
+        outputs_unchanged_ += digital_outputs_itfs_[i];
+      }
+    }
+    RCLCPP_ERROR_THROTTLE(
+      get_logger(), *get_clock(), 500, "Digital output request %s. Outputs that did not change:%s",
+      state == KordServiceState::TIMEOUT ? "timed out" : "failed", outputs_unchanged_.c_str());
   }
+  digital_output_service_.reset();
 }
 
 void KassowKordHardwareInterface::process_ros_services()
@@ -690,14 +717,9 @@ hardware_interface::return_type KassowKordHardwareInterface::write(
   return hardware_interface::return_type::OK;
 }
 
-void KassowKordHardwareInterface::write_digital_outputs()
+DigitalOutputCommands KassowKordHardwareInterface::get_digital_output_commands() const
 {
-  if (digital_output_service_.get_state() != KordServiceState::IDLE)
-  {
-    return;
-  }
-
-  uint64_t desired = digital_outputs_sent_;
+  DigitalOutputCommands commands;
   for (size_t i = 0; i < KORD_OUTPUT_COUNT; ++i)
   {
     if (digital_outputs_itfs_[i].empty())
@@ -709,32 +731,49 @@ void KassowKordHardwareInterface::write_digital_outputs()
     {
       continue;  // no command: keep the output as it is
     }
-    desired = bit_helpers::double_to_bit(cmd) ? bit_helpers::set(desired, i)
-                                              : bit_helpers::clear(desired, i);
+    commands.mask = bit_helpers::set(commands.mask, i);
+    if (bit_helpers::double_to_bit(cmd))
+    {
+      commands.values = bit_helpers::set(commands.values, i);
+    }
   }
+  return commands;
+}
 
-  const uint64_t enable_mask = bit_helpers::get_bits_to_enable(desired, digital_outputs_sent_);
-  const uint64_t disable_mask = bit_helpers::get_bits_to_disable(desired, digital_outputs_sent_);
-  if (!enable_mask && !disable_mask)
+void KassowKordHardwareInterface::write_digital_outputs()
+{
+  if (digital_output_service_.get_state() != KordServiceState::IDLE)
   {
     return;
   }
 
-  // KORD takes either enabled or disabled ports per request. Enable first, disable in the next
-  // request after this one is finished.
-  const size_t timeout_ticks = update_rate_;  // 1 s
-  if (enable_mask)
+  const DigitalOutputCommands commands = get_digital_output_commands();
+  if (commands == output_commands_handled_)
   {
-    digital_output_service_.dispatch(*ctl_iface_, enable_mask, 0, timeout_ticks);
+    return;
   }
-  else
+
+  const auto outputs = static_cast<uint64_t>(rcv_iface_->getDigitalOutput());
+  const uint64_t disable_mask =
+    bit_helpers::get_bits_to_disable(commands.values, outputs) & commands.mask;
+  const uint64_t enable_mask =
+    bit_helpers::get_bits_to_enable(commands.values, outputs) & commands.mask;
+  if (!enable_mask && !disable_mask)
   {
-    digital_output_service_.dispatch(*ctl_iface_, 0, disable_mask, timeout_ticks);
+    output_commands_handled_ = commands;
+    return;
   }
-  RCLCPP_INFO(
-    get_logger(), "Digital output request %ld sent: enable 0x%016lX, disable 0x%016lX",
-    digital_output_service_.get_request_rid(), digital_output_service_.get_enable_mask(),
-    digital_output_service_.get_disable_mask());
+
+  // Break-before-make: enable only after the outputs show the disabled bits.
+  const bool enable = disable_mask == 0;
+  output_commands_requested_ = commands;
+  digital_output_service_.request(
+    enable ? enable_mask : disable_mask, enable, io_request_timeout_ticks_);
+  digital_output_service_.dispatch(*ctl_iface_);
+  RCLCPP_DEBUG(
+    get_logger(), "Digital output request %ld sent: %s 0x%016lX",
+    digital_output_service_.get_request_rid(), enable ? "enable" : "disable",
+    enable ? enable_mask : disable_mask);
 }
 
 namespace
