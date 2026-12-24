@@ -288,8 +288,8 @@ hardware_interface::CallbackReturn KassowKordHardwareInterface::on_init(
 
   // Optional TCP pose sensor. The interface names are the same as in the UR driver.
   const std::array<std::string, KORD_TCP_POSE_SIZE> tcp_pose_names = {
-    "position.x",    "position.y",    "position.z",   "orientation.x",
-    "orientation.y", "orientation.z", "orientation.w"};
+    "position.x",    "position.y",    "position.z",   "orientation.w",
+    "orientation.x", "orientation.y", "orientation.z"};
   for (const hardware_interface::ComponentInfo & sensor : info_.sensors)
   {
     for (size_t i = 0; i < KORD_TCP_POSE_SIZE; ++i)
