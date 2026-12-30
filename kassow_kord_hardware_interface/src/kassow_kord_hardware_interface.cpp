@@ -12,6 +12,8 @@
 
 #include "kassow_kord_hardware_interface/kassow_kord_hardware_interface.hpp"
 
+#include <kord/protocol/RequestResponses/ResponseGetVersion.h>
+
 #include <algorithm>
 #include <chrono>
 #include <cmath>
@@ -20,6 +22,7 @@
 #include "hardware_interface/lexical_casts.hpp"
 #include "hardware_interface/types/hardware_interface_type_values.hpp"
 #include "kassow_kord_hardware_interface/bit_helpers.hpp"
+#include "kassow_kord_hardware_interface/kord_version.hpp"
 #include "rclcpp/rclcpp.hpp"
 
 /**
@@ -381,6 +384,7 @@ hardware_interface::CallbackReturn KassowKordHardwareInterface::on_configure(
     RCLCPP_FATAL(get_logger(), "Failed to connect to Kassow Kord robot.");
     return hardware_interface::CallbackReturn::ERROR;
   }
+  check_kord_versions();
 
   // The services thread is created once and runs until on_shutdown. It starts paused.
   if (!ros_services_)
@@ -806,6 +810,45 @@ KordRequest to_kord_request(ClearRequest request)
 
 // Sends the clear requests that the robot needs, one at a time, until it accepts commands.
 // Returns false only if the synchronization with KORD fails. The caller checks the flags.
+void KassowKordHardwareInterface::check_kord_versions()
+{
+  constexpr auto RESPONSE_TIMEOUT = std::chrono::seconds(2);
+
+  try
+  {
+    const auto token = ctl_iface_->transmitRequest(kr2::kord::RequestSystem().asGetVersion());
+    const auto deadline = std::chrono::steady_clock::now() + RESPONSE_TIMEOUT;
+    while (!rcv_iface_->hasResponse(token))
+    {
+      if (
+        std::chrono::steady_clock::now() > deadline ||
+        !kord_->waitSync(std::chrono::milliseconds(100)))
+      {
+        RCLCPP_WARN(get_logger(), "The robot did not send the KORD CBun version.");
+        return;
+      }
+      rcv_iface_->fetchData();
+    }
+
+    using kr2::kord::protocol::GetVersionResponse;
+    const auto response = rcv_iface_->getResponse<GetVersionResponse>(token);
+    const std::string cbun_version =
+      response.getVersionInfo(GetVersionResponse::VersionType::KORD_CBUN).version;
+    RCLCPP_INFO(
+      get_logger(), "KORD CBun version: %s, kord-api version: %s", cbun_version.c_str(),
+      API_VERSION);
+
+    if (const auto warning = version_warning(cbun_version, API_VERSION); !warning.empty())
+    {
+      RCLCPP_WARN(get_logger(), "%s", warning.c_str());
+    }
+  }
+  catch (const std::exception & e)
+  {
+    RCLCPP_WARN(get_logger(), "Cannot read the KORD CBun version: %s", e.what());
+  }
+}
+
 bool KassowKordHardwareInterface::clean_alarms()
 {
   // The robot can need one request for each state: halt, suspend, CBun event and initialization.

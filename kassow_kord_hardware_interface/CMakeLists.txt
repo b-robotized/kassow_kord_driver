@@ -78,6 +78,9 @@ if(BUILD_TESTING)
   )
   target_include_directories(test_flags PRIVATE include)
 
+  ament_add_gmock(test_kord_version test/test_kord_version.cpp)
+  target_include_directories(test_kord_version PRIVATE include)
+
   ament_add_gmock(test_kord_services test/test_kord_services.cpp)
   target_include_directories(test_kord_services PRIVATE include)
   target_link_libraries(test_kord_services kord-api::kord-api)

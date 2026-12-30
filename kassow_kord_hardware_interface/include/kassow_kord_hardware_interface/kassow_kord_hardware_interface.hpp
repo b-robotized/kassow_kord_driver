@@ -94,6 +94,9 @@ public:
     const rclcpp::Time & time, const rclcpp::Duration & period) override;
 
 private:
+  /// @brief Reads the CBun version from the robot, logs it and warns if it differs from kord-api.
+  /// A version that cannot be read does not stop the configuration.
+  void check_kord_versions();
   RobotFlags read_robot_flags();
   void log_flags(const char * event, bool only_on_change);
   bool clean_alarms();
