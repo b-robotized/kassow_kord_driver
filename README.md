@@ -71,6 +71,17 @@ Please first refer to kassow manual for installation steps. This guide covers th
 <img src="./kassow_kord_hardware_interface/doc/assets/kassow_3.jpg" alt="Description of image" width="60%">
 </p>
 
+### 4. Check the KORD versions
+
+The driver supports all KORD CBun versions from 3.0.1 to 3.1.0.
+The versions can differ in compatibility, for example in the available digital ports.
+We recommend the same version of the KORD CBun on the robot and of kord-api in the driver.
+
+The driver logs both versions when the hardware is configured.
+If they are different, it logs a warning that names the older one.
+
+The [compatibility table](https://gitlab.com/kassowrobots/kord-api/-/wikis/Master-FireFly-CBun) lists the CBun downloads and the recommended robot software for each version.
+
 ## Workspace setup
 
 ### 1. Install rtw and create a workspace

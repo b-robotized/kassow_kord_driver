@@ -12,6 +12,8 @@
 
 #include "kassow_kord_hardware_interface/kassow_kord_hardware_interface.hpp"
 
+#include <kord/protocol/RequestResponses/ResponseGetVersion.h>
+
 #include <algorithm>
 #include <chrono>
 #include <cmath>
@@ -20,6 +22,7 @@
 #include "hardware_interface/lexical_casts.hpp"
 #include "hardware_interface/types/hardware_interface_type_values.hpp"
 #include "kassow_kord_hardware_interface/bit_helpers.hpp"
+#include "kassow_kord_hardware_interface/kord_version.hpp"
 #include "rclcpp/rclcpp.hpp"
 
 /**
@@ -381,6 +384,7 @@ hardware_interface::CallbackReturn KassowKordHardwareInterface::on_configure(
     RCLCPP_FATAL(get_logger(), "Failed to connect to Kassow Kord robot.");
     return hardware_interface::CallbackReturn::ERROR;
   }
+  check_kord_versions();
 
   // The services thread is created once and runs until on_shutdown. It starts paused.
   if (!ros_services_)
@@ -803,6 +807,92 @@ KordRequest to_kord_request(ClearRequest request)
   return {Kord::EClearRequest::CLEAR_HALT, "UNKNOWN"};
 }
 }  // namespace
+
+/// BEGIN 3.0.1 to 3.0.6 SUPPORT ///
+// Moves the interfaces of TB_1 - TB_4 to the bits 16-19, where a CBun older than 3.1.0 reports
+// them, and removes the outputs that it does not have.
+void KassowKordHardwareInterface::set_use_cbun_3_0(bool use)
+{
+  if (use_cbun_3_0_)
+  {
+    digital_outputs_itfs_ = digital_outputs_itfs_3_1_;
+  }
+  use_cbun_3_0_ = use;
+  digital_output_service_.set_use_cbun_3_0(use);
+  if (!use)
+  {
+    return;
+  }
+
+  digital_outputs_itfs_3_1_ = digital_outputs_itfs_;
+  for (size_t i = 12; i < KORD_OUTPUT_COUNT; ++i)
+  {
+    digital_outputs_itfs_[i].clear();
+    if (i >= 16 && !digital_outputs_itfs_3_1_[i].empty())
+    {
+      set_state(digital_outputs_itfs_3_1_[i], 0.0);
+    }
+  }
+  for (size_t i = 12; i < 16; ++i)
+  {
+    digital_outputs_itfs_[i + 4] = digital_outputs_itfs_3_1_[i];
+  }
+}
+
+/// END 3.0.1 to 3.0.6 SUPPORT ///
+void KassowKordHardwareInterface::check_kord_versions()
+{
+  constexpr auto RESPONSE_TIMEOUT = std::chrono::seconds(2);
+  /// BEGIN 3.0.1 to 3.0.6 SUPPORT ///
+  set_use_cbun_3_0(false);
+  /// END 3.0.1 to 3.0.6 SUPPORT ///
+
+  try
+  {
+    const auto token = ctl_iface_->transmitRequest(kr2::kord::RequestSystem().asGetVersion());
+    const auto deadline = std::chrono::steady_clock::now() + RESPONSE_TIMEOUT;
+    while (!rcv_iface_->hasResponse(token))
+    {
+      if (
+        std::chrono::steady_clock::now() > deadline ||
+        !kord_->waitSync(std::chrono::milliseconds(100)))
+      {
+        RCLCPP_WARN(get_logger(), "The robot did not send the KORD CBun version.");
+        return;
+      }
+      rcv_iface_->fetchData();
+    }
+
+    using kr2::kord::protocol::GetVersionResponse;
+    const auto response = rcv_iface_->getResponse<GetVersionResponse>(token);
+    const std::string cbun_version =
+      response.getVersionInfo(GetVersionResponse::VersionType::KORD_CBUN).version;
+    RCLCPP_INFO(
+      get_logger(), "KORD CBun version: %s, kord-api version: %s", cbun_version.c_str(),
+      API_VERSION);
+
+    if (const auto warning = version_warning(cbun_version, API_VERSION); !warning.empty())
+    {
+      RCLCPP_WARN(get_logger(), "%s", warning.c_str());
+    }
+    /// BEGIN 3.0.1 to 3.0.6 SUPPORT ///
+    const auto version = parse_version(cbun_version);
+    if (version && *version < std::array<unsigned int, 3>{3, 1, 0})
+    {
+      RCLCPP_WARN(
+        get_logger(),
+        "The KORD CBun %s is supported with limits: TB_5 - TB_8, DO_9 - DO_16 and DI_17 - DI_32 "
+        "are not available. They read 0 and commands to them are ignored.",
+        cbun_version.c_str());
+      set_use_cbun_3_0(true);
+    }
+    /// END 3.0.1 to 3.0.6 SUPPORT ///
+  }
+  catch (const std::exception & e)
+  {
+    RCLCPP_WARN(get_logger(), "Cannot read the KORD CBun version: %s", e.what());
+  }
+}
 
 // Sends the clear requests that the robot needs, one at a time, until it accepts commands.
 // Returns false only if the synchronization with KORD fails. The caller checks the flags.

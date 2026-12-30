@@ -94,6 +94,9 @@ public:
     const rclcpp::Time & time, const rclcpp::Duration & period) override;
 
 private:
+  /// @brief Reads the CBun version from the robot, logs it and warns if it differs from kord-api.
+  /// A version that cannot be read does not stop the configuration.
+  void check_kord_versions();
   RobotFlags read_robot_flags();
   void log_flags(const char * event, bool only_on_change);
   bool clean_alarms();
@@ -137,6 +140,14 @@ private:
   double io_request_timeout_ = 1.0;  // s
   size_t io_request_timeout_ticks_ = 0;
   std::string outputs_unchanged_;  // for the log, memory reserved in on_init()
+  /// BEGIN 3.0.1 to 3.0.6 SUPPORT ///
+
+  // Digital IO of a KORD CBun older than 3.1.0. To remove the support, delete all blocks with these
+  // markers in the include and src folders.
+  void set_use_cbun_3_0(bool use);
+  bool use_cbun_3_0_ = false;
+  std::array<std::string, KORD_OUTPUT_COUNT> digital_outputs_itfs_3_1_;
+  /// END 3.0.1 to 3.0.6 SUPPORT ///
 
   std::string ip_address;
   int session_id;
