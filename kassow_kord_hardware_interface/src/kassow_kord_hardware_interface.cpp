@@ -768,6 +768,7 @@ void KassowKordHardwareInterface::write_digital_outputs()
   // Break-before-make: enable only after the outputs show the disabled bits.
   const bool enable = disable_mask == 0;
   output_commands_requested_ = commands;
+  output_commands_handled_ = {};  // the outputs change: compare them again after this request
   digital_output_service_.request(
     enable ? enable_mask : disable_mask, enable, io_request_timeout_ticks_);
   digital_output_service_.dispatch(*ctl_iface_);
