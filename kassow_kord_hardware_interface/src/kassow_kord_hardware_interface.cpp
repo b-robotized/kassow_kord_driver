@@ -442,7 +442,8 @@ hardware_interface::CallbackReturn KassowKordHardwareInterface::on_activate(
 
     set_command(joint_position_itfs_[i], position_states[i]);
     set_command(joint_velocity_itfs_[i], velocity_states[i]);
-    set_command(joint_acceleration_itfs_[i], acceleration_states[i]);
+    // The robot can report NaN accelerations. KORD CBun 3.1.0 does not follow such commands.
+    set_command(joint_acceleration_itfs_[i], 0.0);
   }
 
   // The first digital output commands keep the current state of the outputs.
