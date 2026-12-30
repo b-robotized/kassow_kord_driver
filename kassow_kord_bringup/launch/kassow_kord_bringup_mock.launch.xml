@@ -20,6 +20,7 @@
 <launch>
   <let name="prefix" value=""/>
   <arg name="robot_model" default="kr810" description="The Kassow robot model to use."/>
+  <arg name="edge_io_board" default="false" description="Add the ports of the Edge IO board. The robot must have this board."/>
   <arg name="start_rviz" default="false" description="Launch RViz visualization?"/>
   <arg name="ros2_control_hardware_type" default="mock" description="Hardware type: mock or real">
       <choice value="mock"/>
@@ -34,6 +35,7 @@
   <!-- ######### DESCRIPTION ###################### -->
   <include file="$(find-pkg-share $(var configuration_package))/launch/kassow_kord_description.launch.xml">
     <arg name="robot_model" value="$(var robot_model)"/>
+    <arg name="edge_io_board" value="$(var edge_io_board)"/>
     <arg name="ros2_control_hardware_type" value="$(var ros2_control_hardware_type)"/>
     <arg name="is_async" value="false"/>
   </include>

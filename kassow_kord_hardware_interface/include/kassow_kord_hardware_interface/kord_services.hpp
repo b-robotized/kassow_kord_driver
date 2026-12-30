@@ -237,64 +237,83 @@ private:
   Payload payload_;
 };
 
-/// Digital outputs: a KORD IO request. directJControl is not paused. Monitored with the request
-/// ID of the latest request. Used only from read()/write() (RT).
+/// Digital outputs: a KORD IO request. directJControl is not paused. Monitored with the output
+/// state from fetchData(). The status of the request ID gives only an early FAILURE.
+/// Used only from read()/write() (RT).
 class KordDigitalOutputService : public KordServiceBase
 {
 public:
-  /// RT: send one request. KORD accepts either enabled or disabled ports per request.
-  void dispatch(
-    kr2::kord::ControlInterface & ctl, uint64_t enable_mask, uint64_t disable_mask,
-    size_t timeout_ticks)
+  /// RT: KORD accepts either enabled or disabled ports per request.
+  bool request(uint64_t mask, bool enable, size_t timeout_ticks)
   {
     if (get_state() != KordServiceState::IDLE)
     {
-      return;
+      return false;
     }
-    kr2::kord::RequestIO request;  // new request ID
-    if (enable_mask)
-    {
-      request.asSetIODigitalOut().withEnabledPorts(static_cast<int64_t>(enable_mask));
-    }
-    else
-    {
-      request.asSetIODigitalOut().withDisabledPorts(static_cast<int64_t>(disable_mask));
-    }
-    request_rid_ = request.request_rid_;
-    enable_mask_ = enable_mask;
-    disable_mask_ = disable_mask;
+    mask_ = mask;
+    enable_ = enable;
     timeout_ticks_ = timeout_ticks;
     ticks_ = 0;
-    state_.store(KordServiceState::DISPATCHED, std::memory_order_release);
-    ctl.transmitRequest(request);
+    return transition(KordServiceState::IDLE, KordServiceState::REQUESTED);
+  }
+
+  /// RT
+  void dispatch(kr2::kord::ControlInterface & ctl)
+  {
+    if (transition(KordServiceState::REQUESTED, KordServiceState::DISPATCHED))
+    {
+      kr2::kord::RequestIO request;
+      request.asSetIODigitalOut();  // new request ID
+      if (enable_)
+      {
+        request.withEnabledPorts(static_cast<int64_t>(mask_));
+      }
+      else
+      {
+        request.withDisabledPorts(static_cast<int64_t>(mask_));
+      }
+      request_rid_ = request.request_rid_;
+      ctl.transmitRequest(request);
+    }
   }
 
   /// RT
   void poll(kr2::kord::ReceiverInterface & rcv)
   {
-    const auto latest = rcv.getLatestRequest();
-    if (latest.request_rid_ != request_rid_ || !finish_with(latest.request_status_))
+    poll(static_cast<uint64_t>(rcv.getDigitalOutput()), rcv.getLatestRequest());
+  }
+
+  /// RT: check the request against the output state and the latest request of KORD.
+  void poll(uint64_t outputs, const kr2::kord::Request & latest)
+  {
+    if (get_unchanged_bits(outputs) == 0)
+    {
+      transition(KordServiceState::DISPATCHED, KordServiceState::SUCCESS);
+    }
+    else if (
+      latest.request_rid_ == request_rid_ &&
+      latest.request_status_ == kr2::kord::protocol::EControlCommandStatus::eFailure)
+    {
+      transition(KordServiceState::DISPATCHED, KordServiceState::FAILURE);
+    }
+    else
     {
       tick_timeout();
     }
   }
 
-  /// RT: release the service after a final state. Returns the final state.
-  KordServiceState release()
+  /// The requested bits that the outputs do not show.
+  uint64_t get_unchanged_bits(uint64_t outputs) const
   {
-    const auto state = get_state();
-    reset();
-    return state;
+    return mask_ & (enable_ ? ~outputs : outputs);
   }
 
   int64_t get_request_rid() const { return request_rid_; }
-  uint64_t get_enable_mask() const { return enable_mask_; }
-  uint64_t get_disable_mask() const { return disable_mask_; }
 
 private:
+  uint64_t mask_ = 0;
+  bool enable_ = false;
   int64_t request_rid_ = 0;
-  uint64_t enable_mask_ = 0;
-  uint64_t disable_mask_ = 0;
 };
 
 }  // namespace kassow_kord_hardware_interface

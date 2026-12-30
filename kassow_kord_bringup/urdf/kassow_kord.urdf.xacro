@@ -7,6 +7,7 @@
   <xacro:arg name="port" default="28283"/>
   <xacro:arg name="session_id" default="1"/>
   <xacro:arg name="robot_model" default="kr810"/>
+  <xacro:arg name="edge_io_board" default="false"/>
 
   <xacro:include filename="$(find kassow_kord_bringup)/urdf/common/inertials.xacro" />
   <xacro:include filename="$(find kassow_kord_bringup)/urdf/common/materials.xacro" />
@@ -35,6 +36,7 @@
     thread_priority="$(arg thread_priority)"
     cpu_affinity="$(arg cpu_affinity)"
     scheduling_policy="$(arg scheduling_policy)"
+    edge_io_board="$(arg edge_io_board)"
   />
 
 </robot>
