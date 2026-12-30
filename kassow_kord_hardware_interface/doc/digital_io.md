@@ -82,7 +82,7 @@ The robot sets an output only if its pin is configured as an output.
 
 ## Robot requirements
 
-- KORD CBun 3.1.0 or later. Older versions report `TB_1` - `TB_4` on bits 16-19, so the driver shows wrong states for these outputs.
+- KORD CBun 3.1.0 for all ports. The driver also supports 3.0.1 to 3.0.6, but these versions do not have all ports.
 - `TB_5` - `TB_8` also need a tool board with 8 outputs. Without it they read 0 and a command has no effect.
 
 On a tool board with 8 outputs, `TB_5` and `TB_6` are the ports of the tool power supplies 1 and 2.

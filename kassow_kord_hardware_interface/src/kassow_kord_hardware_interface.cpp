@@ -808,11 +808,44 @@ KordRequest to_kord_request(ClearRequest request)
 }
 }  // namespace
 
-// Sends the clear requests that the robot needs, one at a time, until it accepts commands.
-// Returns false only if the synchronization with KORD fails. The caller checks the flags.
+/// BEGIN 3.0.1 to 3.0.6 SUPPORT ///
+// Moves the interfaces of TB_1 - TB_4 to the bits 16-19, where a CBun older than 3.1.0 reports
+// them, and removes the outputs that it does not have.
+void KassowKordHardwareInterface::set_use_cbun_3_0(bool use)
+{
+  if (use_cbun_3_0_)
+  {
+    digital_outputs_itfs_ = digital_outputs_itfs_3_1_;
+  }
+  use_cbun_3_0_ = use;
+  digital_output_service_.set_use_cbun_3_0(use);
+  if (!use)
+  {
+    return;
+  }
+
+  digital_outputs_itfs_3_1_ = digital_outputs_itfs_;
+  for (size_t i = 12; i < KORD_OUTPUT_COUNT; ++i)
+  {
+    digital_outputs_itfs_[i].clear();
+    if (i >= 16 && !digital_outputs_itfs_3_1_[i].empty())
+    {
+      set_state(digital_outputs_itfs_3_1_[i], 0.0);
+    }
+  }
+  for (size_t i = 12; i < 16; ++i)
+  {
+    digital_outputs_itfs_[i + 4] = digital_outputs_itfs_3_1_[i];
+  }
+}
+
+/// END 3.0.1 to 3.0.6 SUPPORT ///
 void KassowKordHardwareInterface::check_kord_versions()
 {
   constexpr auto RESPONSE_TIMEOUT = std::chrono::seconds(2);
+  /// BEGIN 3.0.1 to 3.0.6 SUPPORT ///
+  set_use_cbun_3_0(false);
+  /// END 3.0.1 to 3.0.6 SUPPORT ///
 
   try
   {
@@ -842,6 +875,18 @@ void KassowKordHardwareInterface::check_kord_versions()
     {
       RCLCPP_WARN(get_logger(), "%s", warning.c_str());
     }
+    /// BEGIN 3.0.1 to 3.0.6 SUPPORT ///
+    const auto version = parse_version(cbun_version);
+    if (version && *version < std::array<unsigned int, 3>{3, 1, 0})
+    {
+      RCLCPP_WARN(
+        get_logger(),
+        "The KORD CBun %s is supported with limits: TB_5 - TB_8, DO_9 - DO_16 and DI_17 - DI_32 "
+        "are not available. They read 0 and commands to them are ignored.",
+        cbun_version.c_str());
+      set_use_cbun_3_0(true);
+    }
+    /// END 3.0.1 to 3.0.6 SUPPORT ///
   }
   catch (const std::exception & e)
   {
@@ -849,6 +894,8 @@ void KassowKordHardwareInterface::check_kord_versions()
   }
 }
 
+// Sends the clear requests that the robot needs, one at a time, until it accepts commands.
+// Returns false only if the synchronization with KORD fails. The caller checks the flags.
 bool KassowKordHardwareInterface::clean_alarms()
 {
   // The robot can need one request for each state: halt, suspend, CBun event and initialization.

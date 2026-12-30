@@ -73,7 +73,10 @@ Please first refer to kassow manual for installation steps. This guide covers th
 
 ### 4. Check the KORD versions
 
-Use the same version of the KORD CBun on the robot and of kord-api in the driver.
+The driver supports all KORD CBun versions from 3.0.1 to 3.1.0.
+The versions can differ in compatibility, for example in the available digital ports.
+We recommend the same version of the KORD CBun on the robot and of kord-api in the driver.
+
 The driver logs both versions when the hardware is configured.
 If they are different, it logs a warning that names the older one.
 

@@ -272,6 +272,15 @@ public:
       {
         request.withDisabledPorts(static_cast<int64_t>(mask_));
       }
+      /// BEGIN 3.0.1 to 3.0.6 SUPPORT ///
+      if (use_cbun_3_0_)
+      {
+        // This CBun reports TB_1 - TB_4 on bits 16-19, but the request needs bits 12-15.
+        const uint64_t request_mask = (mask_ & 0x0FFF) | ((mask_ >> 4) & 0xF000);
+        enable_ ? request.withEnabledPorts(static_cast<int64_t>(request_mask))
+                : request.withDisabledPorts(static_cast<int64_t>(request_mask));
+      }
+      /// END 3.0.1 to 3.0.6 SUPPORT ///
       request_rid_ = request.request_rid_;
       ctl.transmitRequest(request);
     }
@@ -314,6 +323,14 @@ private:
   uint64_t mask_ = 0;
   bool enable_ = false;
   int64_t request_rid_ = 0;
+  /// BEGIN 3.0.1 to 3.0.6 SUPPORT ///
+
+public:
+  void set_use_cbun_3_0(bool use) { use_cbun_3_0_ = use; }
+
+private:
+  bool use_cbun_3_0_ = false;
+  /// END 3.0.1 to 3.0.6 SUPPORT ///
 };
 
 }  // namespace kassow_kord_hardware_interface
